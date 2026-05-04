@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TypeSwift | Minimal Typing Test</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --font-family: 'Roboto Mono', monospace;
+        }
+
+        body.theme-default {
+            --bg-color: #323437;
+            --main-color: #e2b714;
+            --caret-color: #e2b714;
+            --sub-color: #646669;
+            --text-color: #d1d0c5;
+            --error-color: #ca4754;
+            --correct-color: #d1d0c5;
+        }
+
+        body.theme-dark {
+            --bg-color: #111111;
+            --main-color: #eeeeee;
+            --caret-color: #eeeeee;
+            --sub-color: #555555;
+            --text-color: #bbbbbb;
+            --error-color: #ff5555;
+            --correct-color: #bbbbbb;
+        }
+
+        body.theme-light {
+            --bg-color: #eeeeee;
+            --main-color: #ff9900;
+            --caret-color: #ff9900;
+            --sub-color: #999999;
+            --text-color: #333333;
+            --error-color: #ff0000;
+            --correct-color: #333333;
+        }
+
+        body.theme-dracula {
+            --bg-color: #282a36;
+            --main-color: #ff79c6;
+            --caret-color: #ff79c6;
+            --sub-color: #6272a4;
+            --text-color: #f8f8f2;
+            --error-color: #ff5555;
+            --correct-color: #f8f8f2;
+        }
+
+        body.theme-matrix {
+            --bg-color: #000000;
+            --main-color: #00ff00;
+            --caret-color: #00ff00;
+            --sub-color: #007700;
+            --text-color: #00aa00;
+            --error-color: #ff0000;
+            --correct-color: #00aa00;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-family);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #app {
+            max-width: 1000px;
+            width: 90%;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 2rem;
+            color: var(--sub-color);
+            font-size: 1.5rem;
+            height: 2rem;
+        }
+
+        .stat-item span {
+            color: var(--main-color);
+        }
+
+        #typing-area {
+            position: relative;
+            font-size: 1.5rem;
+            line-height: 2.5rem;
+            color: var(--sub-color);
+            user-select: none;
+            word-break: break-word;
+            overflow: hidden;
+            height: 7.5rem;
+        }
+
+        #words-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            transition: top 0.15s ease;
+        }
+
+        .word {
+            display: inline-block;
+            margin-right: 0.6rem;
+            margin-bottom: 0.3rem;
+            position: relative;
+        }
+
+        .word.current {
+            /* current word indicator */
+        }
+
+        .letter {
+            position: relative;
+            transition: color 0.05s ease;
+        }
+
+        .letter.correct {
+            color: var(--correct-color);
+        }
+
+        .letter.incorrect {
+            color: var(--error-color);
+        }
+
+        #caret {
+            position: absolute;
+            width: 2px;
+            height: 1.8rem;
+            background-color: var(--caret-color);
+            transition: left 0.1s ease-out, top 0.1s ease-out;
+            border-radius: 2px;
+            animation: blink 1s infinite;
+            pointer-events: none;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        #caret.typing {
+            animation: none;
+            opacity: 1;
+        }
+
+        #input-field {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+            width: 1px;
+            height: 1px;
+        }
+
+        .bottom-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        #restart-btn {
+            background: none;
+            border: none;
+            color: var(--sub-color);
+            cursor: pointer;
+            font-size: 1rem;
+            font-family: var(--font-family);
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            transition: color 0.2s ease, background 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        #restart-btn:hover {
+            color: var(--text-color);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .restart-icon {
+            font-size: 1.1rem;
+        }
+
+        .hint {
+            color: var(--sub-color);
+            font-size: 0.75rem;
+        }
+
+        /* Results screen */
+        #results-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+            text-align: center;
+        }
+
+        #results-screen.show {
+            display: flex;
+        }
+
+        #app.results-mode #typing-area,
+        #app.results-mode .stats-bar,
+        #app.results-mode .bottom-bar {
+            display: none;
+        }
+
+        .results-grid {
+            display: flex;
+            gap: 4rem;
+            align-items: flex-end;
+        }
+
+        .result-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .result-label {
+            color: var(--sub-color);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .result-value {
+            color: var(--main-color);
+            font-size: 4rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .result-value.small {
+            font-size: 2.5rem;
+        }
+
+        #retry-btn {
+            background: none;
+            border: 2px solid var(--sub-color);
+            color: var(--sub-color);
+            cursor: pointer;
+            font-size: 1rem;
+            font-family: var(--font-family);
+            padding: 0.6rem 2rem;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+            margin-top: 1rem;
+        }
+
+        #retry-btn:hover {
+            border-color: var(--main-color);
+            color: var(--main-color);
+        }
+
+        #app-title {
+            color: var(--main-color);
+            font-size: 1.2rem;
+            letter-spacing: 0.2em;
+            text-align: center;
+            opacity: 0.7;
+        }
+
+        .config-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+        .config-group {
+            display: flex;
+            gap: 1rem;
+            color: var(--sub-color);
+            font-size: 0.9rem;
+        }
+
+        .config-btn {
+            background: none;
+            border: none;
+            color: var(--sub-color);
+            cursor: pointer;
+            font-family: var(--font-family);
+            font-size: 0.9rem;
+            transition: color 0.2s ease;
+            padding: 0.2rem 0;
+        }
+
+        .config-btn:hover {
+            color: var(--text-color);
+        }
+
+        .config-btn.active {
+            color: var(--main-color);
+        }
+    </style>
+</head>
+
+<body class="theme-default">
+    <div id="app">
+        <div class="config-bar">
+            <div class="config-group" id="time-config">
+                <button class="config-btn" data-time="15">15</button>
+                <button class="config-btn" data-time="30">30</button>
+                <button class="config-btn active" data-time="60">60</button>
+                <button class="config-btn" data-time="120">120</button>
+            </div>
+            <div class="config-group" id="theme-config">
+                <button class="config-btn active" data-theme="theme-default">default</button>
+                <button class="config-btn" data-theme="theme-dark">dark</button>
+                <button class="config-btn" data-theme="theme-light">light</button>
+                <button class="config-btn" data-theme="theme-dracula">dracula</button>
+                <button class="config-btn" data-theme="theme-matrix">matrix</button>
+            </div>
+            <div class="config-group" id="user-config">
+                <span id="user-info" style="display:none; color: var(--main-color);"></span>
+                <button class="config-btn" id="login-btn">login</button>
+                <button class="config-btn" id="logout-btn" style="display:none;">logout</button>
+            </div>
+        </div>
+
+        <div id="app-title">typeswift</div>
+
+        <div class="stats-bar">
+            <div class="stat-item">wpm <span id="wpm-display">0</span></div>
+            <div class="stat-item">acc <span id="acc-display">100</span>%</div>
+            <div class="stat-item">time <span id="timer-display">60</span>s</div>
+        </div>
+
+        <div id="typing-area" tabindex="0">
+            <div id="words-container"></div>
+            <div id="caret"></div>
+            <input id="input-field" type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
+                spellcheck="false">
+        </div>
+
+        <div class="bottom-bar">
+            <button id="restart-btn">
+                <span class="restart-icon">↺</span> restart
+            </button>
+            <span class="hint">or press esc</span>
+        </div>
+
+        <!-- Results screen -->
+        <div id="results-screen">
+            <div class="results-grid">
+                <div class="result-item">
+                    <div class="result-label">wpm</div>
+                    <div class="result-value" id="final-wpm">0</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">accuracy</div>
+                    <div class="result-value small" id="final-acc">0%</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">correct</div>
+                    <div class="result-value small" id="final-correct">0</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">incorrect</div>
+                    <div class="result-value small" id="final-incorrect">0</div>
+                </div>
+            </div>
+            <button id="retry-btn">↺ try again</button>
+        </div>
+    </div>
+
+    <script>
+        const WORDS = [
+            "the", "be", "to", "of", "and", "a", "in", "that", "have", "it", "for", "not", "on", "with", "he", "as", "you", "do", "at", "this",
+            "but", "his", "by", "from", "they", "we", "say", "her", "she", "or", "an", "will", "my", "one", "all", "would", "there", "their",
+            "what", "so", "up", "out", "if", "about", "who", "get", "which", "go", "me", "when", "make", "can", "like", "time", "no", "just",
+            "him", "know", "take", "people", "into", "year", "your", "good", "some", "could", "them", "see", "other", "than", "then", "now",
+            "look", "only", "come", "its", "over", "think", "also", "back", "after", "use", "two", "how", "our", "work", "first", "well",
+            "way", "even", "new", "want", "because", "any", "these", "give", "day", "most", "us", "great", "between", "need", "large", "often",
+            "hand", "high", "place", "hold", "turn", "help", "start", "never", "those", "always", "show", "hear", "play", "run", "move",
+            "live", "believe", "hold", "bring", "happen", "write", "provide", "sit", "stand", "lose", "pay", "meet", "include", "continue",
+            "set", "learn", "change", "lead", "understand", "watch", "follow", "stop", "create", "speak", "read", "spend", "grow", "open",
+            "walk", "win", "offer", "remember", "love", "consider", "appear", "buy", "wait", "serve", "die", "send", "expect", "build", "stay",
+            "fall", "cut", "reach", "kill", "remain", "suggest", "raise", "pass", "sell", "require", "report", "decide", "pull", "feel", "talk"
+        ];
+
+        let selectedDuration = 60;
+
+        let words = [];
+        let currentWordIndex = 0;
+        let currentLetterIndex = 0;
+        let typedLetters = []; // array of arrays, each sub-array is letters typed for that word
+        let timer = null;
+        let timeLeft = selectedDuration;
+        let started = false;
+        let finished = false;
+        let totalCorrect = 0;
+        let totalIncorrect = 0;
+        let caretBlinkTimeout = null;
+
+        const wordsContainer = document.getElementById('words-container');
+        const caret = document.getElementById('caret');
+        const inputField = document.getElementById('input-field');
+        const wpmDisplay = document.getElementById('wpm-display');
+        const accDisplay = document.getElementById('acc-display');
+        const timerDisplay = document.getElementById('timer-display');
+        const restartBtn = document.getElementById('restart-btn');
+        const retryBtn = document.getElementById('retry-btn');
+        const resultsScreen = document.getElementById('results-screen');
+        const app = document.getElementById('app');
+        const typingArea = document.getElementById('typing-area');
+
+        function getRandomWords(count) {
+            let result = [];
+            for (let i = 0; i < count; i++) {
+                result.push(WORDS[Math.floor(Math.random() * WORDS.length)]);
+            }
+            return result;
+        }
+
+        function buildWordElements() {
+            wordsContainer.innerHTML = '';
+            words.forEach((word, wi) => {
+                const wordEl = document.createElement('span');
+                wordEl.classList.add('word');
+                wordEl.dataset.index = wi;
+                word.split('').forEach((char, li) => {
+                    const letterEl = document.createElement('span');
+                    letterEl.classList.add('letter');
+                    letterEl.dataset.word = wi;
+                    letterEl.dataset.letter = li;
+                    letterEl.textContent = char;
+                    wordEl.appendChild(letterEl);
+                });
+                wordsContainer.appendChild(wordEl);
+            });
+        }
+
+        function getLetterEl(wi, li) {
+            return wordsContainer.querySelector(`.letter[data-word="${wi}"][data-letter="${li}"]`);
+        }
+
+        function getWordEl(wi) {
+            return wordsContainer.querySelector(`.word[data-index="${wi}"]`);
+        }
+
+        function updateCaret() {
+            let el;
+            const wordEl = getWordEl(currentWordIndex);
+            if (!wordEl) return;
+
+            const typed = typedLetters[currentWordIndex] || [];
+            if (typed.length === 0) {
+                el = getLetterEl(currentWordIndex, 0);
+                if (el) {
+                    const rect = el.getBoundingClientRect();
+                    const areaRect = typingArea.getBoundingClientRect();
+                    caret.style.left = (rect.left - areaRect.left) + 'px';
+                    caret.style.top = (rect.top - areaRect.top) + 'px';
+                }
+            } else if (typed.length <= words[currentWordIndex].length) {
+                el = getLetterEl(currentWordIndex, typed.length - 1);
+                if (el) {
+                    const rect = el.getBoundingClientRect();
+                    const areaRect = typingArea.getBoundingClientRect();
+                    caret.style.left = (rect.left - areaRect.left + rect.width) + 'px';
+                    caret.style.top = (rect.top - areaRect.top) + 'px';
+                }
+            } else {
+                // past end of word
+                const letters = wordEl.querySelectorAll('.letter');
+                el = letters[letters.length - 1];
+                if (el) {
+                    const rect = el.getBoundingClientRect();
+                    const areaRect = typingArea.getBoundingClientRect();
+                    caret.style.left = (rect.left - areaRect.left + rect.width) + 'px';
+                    caret.style.top = (rect.top - areaRect.top) + 'px';
+                }
+            }
+
+            // Make caret solid while typing
+            caret.classList.add('typing');
+            clearTimeout(caretBlinkTimeout);
+            caretBlinkTimeout = setTimeout(() => {
+                caret.classList.remove('typing');
+            }, 1000);
+        }
+
+        function scrollToCurrentWord() {
+            const wordEl = getWordEl(currentWordIndex);
+            if (!wordEl) return;
+
+            // dynamically find the line height
+            let firstWord = getWordEl(0);
+            if (!firstWord) return;
+
+            // find the first word on the second line to calculate line height
+            let allWords = document.querySelectorAll('.word');
+            let secondLineWord = Array.from(allWords).find(w => w.offsetTop > firstWord.offsetTop);
+            let lineHeight = secondLineWord ? (secondLineWord.offsetTop - firstWord.offsetTop) : 40;
+
+            // if we are past the first line, keep the active line as the second line
+            if (wordEl.offsetTop > lineHeight) {
+                wordsContainer.style.top = -(wordEl.offsetTop - lineHeight) + 'px';
+            } else {
+                wordsContainer.style.top = '0px';
+            }
+        }
+
+        function updateLetterColors() {
+            // Reset all letters for current and previous words
+            for (let wi = 0; wi <= currentWordIndex; wi++) {
+                const typed = typedLetters[wi] || [];
+                const word = words[wi];
+                const wordEl = getWordEl(wi);
+                if (!wordEl) continue;
+                const letters = wordEl.querySelectorAll('.letter');
+                letters.forEach((el, li) => {
+                    el.classList.remove('correct', 'incorrect');
+                    if (li < typed.length) {
+                        if (typed[li] === word[li]) {
+                            el.classList.add('correct');
+                        } else {
+                            el.classList.add('incorrect');
+                        }
+                    }
+                });
+            }
+        }
+
+        function calcStats() {
+            const elapsed = selectedDuration - timeLeft;
+            const minutes = elapsed / 60;
+            let correct = 0;
+            let incorrect = 0;
+            for (let wi = 0; wi < currentWordIndex; wi++) {
+                const typed = typedLetters[wi] || [];
+                const word = words[wi];
+                typed.forEach((ch, li) => {
+                    if (ch === word[li]) correct++;
+                    else incorrect++;
+                });
+                // Count missing letters as incorrect
+                if (typed.length < word.length) {
+                    incorrect += word.length - typed.length;
+                }
+            }
+            // Also count current word in progress
+            const typed = typedLetters[currentWordIndex] || [];
+            typed.forEach((ch, li) => {
+                if (ch === words[currentWordIndex][li]) correct++;
+                else incorrect++;
+            });
+
+            const wpm = minutes > 0 ? Math.round((correct / 5) / minutes) : 0;
+            const total = correct + incorrect;
+            const acc = total > 0 ? Math.round((correct / total) * 100) : 100;
+
+            totalCorrect = correct;
+            totalIncorrect = incorrect;
+
+            return { wpm, acc };
+        }
+
+        function updateStats() {
+            const { wpm, acc } = calcStats();
+            wpmDisplay.textContent = wpm;
+            accDisplay.textContent = acc;
+        }
+
+        function startTimer() {
+            if (timer) return;
+            timer = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = timeLeft;
+                updateStats();
+                if (timeLeft <= 0) {
+                    endTest();
+                }
+            }, 1000);
+        }
+
+        function endTest() {
+            clearInterval(timer);
+            finished = true;
+            inputField.blur();
+
+            const { wpm, acc } = calcStats();
+            document.getElementById('final-wpm').textContent = wpm;
+            document.getElementById('final-acc').textContent = acc + '%';
+            document.getElementById('final-correct').textContent = totalCorrect;
+            document.getElementById('final-incorrect').textContent = totalIncorrect;
+
+            if (window.saveScoreToFirebase) {
+                window.saveScoreToFirebase(wpm, acc, totalCorrect, totalIncorrect, selectedDuration);
+            }
+
+            app.classList.add('results-mode');
+            resultsScreen.classList.add('show');
+        }
+
+        function init() {
+            clearInterval(timer);
+            timer = null;
+            timeLeft = selectedDuration;
+            started = false;
+            finished = false;
+            currentWordIndex = 0;
+            currentLetterIndex = 0;
+            totalCorrect = 0;
+            totalIncorrect = 0;
+
+            words = getRandomWords(200);
+            typedLetters = words.map(() => []);
+
+            wordsContainer.style.top = '0px';
+
+            buildWordElements();
+            updateCaret();
+
+            wpmDisplay.textContent = '0';
+            accDisplay.textContent = '100';
+            timerDisplay.textContent = selectedDuration;
+
+            app.classList.remove('results-mode');
+            resultsScreen.classList.remove('show');
+
+            inputField.value = '';
+            typingArea.focus();
+        }
+
+        typingArea.addEventListener('click', () => {
+            inputField.focus();
+        });
+
+        typingArea.addEventListener('focus', () => {
+            inputField.focus();
+        });
+
+        inputField.addEventListener('keydown', (e) => {
+            if (finished) return;
+
+            if (e.key === 'Escape') {
+                init();
+                return;
+            }
+
+            if (e.key === ' ') {
+                e.preventDefault();
+                if (typedLetters[currentWordIndex].length === 0) return; // don't skip empty
+
+                // Move to next word
+                currentWordIndex++;
+                if (currentWordIndex >= words.length) {
+                    endTest();
+                    return;
+                }
+
+                scrollToCurrentWord();
+                updateLetterColors();
+                updateCaret();
+                updateStats();
+                return;
+            }
+
+            if (e.key === 'Backspace') {
+                e.preventDefault();
+                const typed = typedLetters[currentWordIndex];
+
+                if (typed.length > 0) {
+                    // Delete last letter of current word
+                    typed.pop();
+                } else if (currentWordIndex > 0) {
+                    // Go back to previous word
+                    currentWordIndex--;
+                    // Don't need to do anything else, just move back
+                }
+
+                updateLetterColors();
+                updateCaret();
+                updateStats();
+                return;
+            }
+
+            // Only accept printable single characters
+            if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                if (!started) {
+                    started = true;
+                    startTimer();
+                }
+
+                const word = words[currentWordIndex];
+                const typed = typedLetters[currentWordIndex];
+
+                // Don't allow typing past word length + 10 extra chars
+                if (typed.length >= word.length + 10) return;
+
+                typed.push(e.key);
+
+                updateLetterColors();
+                updateCaret();
+                updateStats();
+            }
+        });
+
+        restartBtn.addEventListener('click', init);
+        retryBtn.addEventListener('click', init);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') init();
+        });
+
+        // Config handlers
+        document.querySelectorAll('#time-config .config-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('#time-config .config-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                selectedDuration = parseInt(e.target.dataset.time);
+                init();
+            });
+        });
+
+        document.querySelectorAll('#theme-config .config-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('#theme-config .config-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                document.body.className = e.target.dataset.theme;
+            });
+        });
+
+        // Init on load
+        init();
+    </script>
+
+    <!-- Firebase Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        // 🔥 PASTE YOUR FIREBASE CONFIG HERE
+        const firebaseConfig = {
+            apiKey: "AIzaSyCsaPFDe0hEeuiXJLf8weZEreeqbwojw4M",
+            authDomain: "swifttype-b2ef4.firebaseapp.com",
+            projectId: "swifttype-b2ef4",
+            storageBucket: "swifttype-b2ef4.firebasestorage.app",
+            messagingSenderId: "876860300495",
+            appId: "1:876860300495:web:06f5a8e3a96bd950a22bba",
+            measurementId: "G-03JBDKBS3R"
+        };
+
+        // Initialize Firebase
+        // WARNING: Ensure you replace the config above with your real config,
+        // otherwise Firebase will throw an initialization error.
+        try {
+            const app = initializeApp(firebaseConfig);
+            const auth = getAuth(app);
+            const db = getFirestore(app);
+            const provider = new GoogleAuthProvider();
+
+            const loginBtn = document.getElementById('login-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            const userInfo = document.getElementById('user-info');
+
+            let currentUser = null;
+
+            // Login
+            loginBtn.addEventListener('click', () => {
+                signInWithPopup(auth, provider).catch((error) => {
+                    console.error("Login failed", error);
+                    alert("Login failed. Did you paste your Firebase config?");
+                });
+            });
+
+            // Logout
+            logoutBtn.addEventListener('click', () => {
+                signOut(auth);
+            });
+
+            // Auth State changes
+            onAuthStateChanged(auth, (user) => {
+                currentUser = user;
+                if (user) {
+                    loginBtn.style.display = 'none';
+                    logoutBtn.style.display = 'block';
+                    userInfo.style.display = 'block';
+                    userInfo.textContent = user.displayName;
+                } else {
+                    loginBtn.style.display = 'block';
+                    logoutBtn.style.display = 'none';
+                    userInfo.style.display = 'none';
+                }
+            });
+
+            // Expose function to save score globally
+            window.saveScoreToFirebase = async function (wpm, acc, correct, incorrect, duration) {
+                if (!currentUser) return; // Only save if logged in
+
+                try {
+                    await addDoc(collection(db, "scores"), {
+                        uid: currentUser.uid,
+                        displayName: currentUser.displayName,
+                        wpm: wpm,
+                        accuracy: acc,
+                        correct: correct,
+                        incorrect: incorrect,
+                        duration: duration,
+                        timestamp: serverTimestamp()
+                    });
+                    console.log("Score saved successfully!");
+                } catch (e) {
+                    console.error("Error saving score: ", e);
+                }
+            };
+        } catch (e) {
+            console.error("Firebase Initialization Error (check config):", e);
+        }
+    </script>
+</body>
+
+</html>
